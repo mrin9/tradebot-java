@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter
+        xmlns="https://github.com/spotbugs/filter/3.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/filter/3.0.0/src/main/resources/filter.xsd">
+
+    <!-- Suppress representation exposure for CDI managed beans -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Or>
+            <Annotation name="jakarta.enterprise.context.ApplicationScoped"/>
+            <Annotation name="jakarta.enterprise.context.RequestScoped"/>
+            <Annotation name="jakarta.enterprise.context.SessionScoped"/>
+            <Annotation name="jakarta.inject.Singleton"/>
+        </Or>
+    </Match>
+
+    <!-- Suppress for Records and DTO-like models where state is intentionally exposed -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+        <Or>
+            <Class name="~org\.tradebot\.models\..*"/>
+            <Class name="~org\.tradebot\.events\..*"/>
+        </Or>
+    </Match>
+
+</FindBugsFilter>

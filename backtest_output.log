@@ -1,0 +1,130 @@
+__  ____  __  _____   ___  __ ____  ______ 
+ --/ __ \/ / / / _ | / _ \/ //_/ / / / __/ 
+ -/ /_/ / /_/ / __ |/ , _/ ,< / /_/ /\ \   
+--\___\_\____/_/ |_/_/|_/_/|_|\____/___/   
+Mar-21 20:34 INFO  TradeFlowManager    : Initializing TradeFlow Orchestrator...
+Mar-21 20:34 INFO  client              : MongoClient with metadata {"driver": {"name": "mongo-java-driver|quarkus|sync", "version": "5.6.4"}, "os": {"type": "Darwin", "name": "Mac OS X", "architecture": "aarch64", "version": "26.3.1"}, "platform": "Java/Homebrew/21.0.6"} created with settings MongoClientSettings{readPreference=primary, writeConcern=WriteConcern{w=null, wTimeout=null ms, journal=true}, retryWrites=false, retryReads=true, readConcern=ReadConcern{level=null}, credential=null, transportSettings=null, commandListeners=[], codecRegistry=ProvidersCodecRegistry{codecProviders=[ProvidersCodecRegistry{codecProviders=[ValueCodecProvider{}, BsonValueCodecProvider{}, DBRefCodecProvider{}, DBObjectCodecProvider{}, DocumentCodecProvider{}, CollectionCodecProvider{}, IterableCodecProvider{}, MapCodecProvider{}, GeoJsonCodecProvider{}, GridFSFileCodecProvider{}, Jsr310CodecProvider{}, JsonObjectCodecProvider{}, BsonCodecProvider{}, com.mongodb.client.model.mql.ExpressionCodecProvider@36a7abe1, com.mongodb.Jep395RecordCodecProvider@64a896b0, com.mongodb.KotlinCodecProvider@e044b4a, EnumCodecProvider{}]}, ProvidersCodecRegistry{codecProviders=[org.bson.codecs.pojo.PojoCodecProvider@11a82d0f]}]}, loggerSettings=LoggerSettings{maxDocumentLength=1000}, clusterSettings={hosts=[localhost:27017], srvServiceName=mongodb, mode=SINGLE, requiredClusterType=UNKNOWN, requiredReplicaSetName='null', serverSelector='null', clusterListeners='[]', serverSelectionTimeout='30000 ms', localThreshold='15 ms'}, socketSettings=SocketSettings{connectTimeoutMS=10000, readTimeoutMS=0, receiveBufferSize=0, proxySettings=ProxySettings{host=null, port=null, username=null, password=null}}, heartbeatSocketSettings=SocketSettings{connectTimeoutMS=10000, readTimeoutMS=10000, receiveBufferSize=0, proxySettings=ProxySettings{host=null, port=null, username=null, password=null}}, connectionPoolSettings=ConnectionPoolSettings{maxSize=100, minSize=0, maxWaitTimeMS=120000, maxConnectionLifeTimeMS=0, maxConnectionIdleTimeMS=0, maintenanceInitialDelayMS=0, maintenanceFrequencyMS=60000, connectionPoolListeners=[], maxConnecting=2}, serverSettings=ServerSettings{heartbeatFrequencyMS=10000, minHeartbeatFrequencyMS=500, serverMonitoringMode=AUTO, serverListeners='[]', serverMonitorListeners='[]'}, sslSettings=SslSettings{enabled=false, invalidHostNameAllowed=false, context=null}, applicationName='null', compressorList=[], uuidRepresentation=UNSPECIFIED, serverApi=null, autoEncryptionSettings=null, dnsClient=null, inetAddressResolver=null, contextProvider=null, timeoutMS=null}
+Mar-21 20:34 INFO  StructuredLogger    : Initializing ContractDiscoveryService cache | symbol=NIFTY, series=OPTIDX
+Mar-21 20:34 INFO  cluster             : Monitor thread successfully connected to server with description ServerDescription{address=localhost:27017, type=STANDALONE, cryptd=false, state=CONNECTED, ok=true, minWireVersion=0, maxWireVersion=25, maxDocumentSize=16777216, logicalSessionTimeoutMinutes=30, roundTripTimeNanos=5768542, minRoundTripTimeNanos=0}
+Mar-21 20:34 INFO  StructuredLogger    : Loaded contracts into cache | symbol=NIFTY, series=OPTIDX, count=2073
+Mar-21 20:34 INFO  StrategyRegistry    : Registered Strategy: TripleConfirmationStrategy as ID: tripleconfirmation
+Mar-21 20:34 INFO  quarkus             : tradebot-java 1.0.0-SNAPSHOT on JVM (powered by Quarkus 3.32.3) started in 0.349s. 
+Mar-21 20:34 INFO  quarkus             : Profile prod activated. 
+Mar-21 20:34 INFO  quarkus             : Installed features: [cache, cdi, mongodb-client, picocli, smallrye-context-propagation, vertx]
+Mar-21 20:34 INFO  CommandLineRunner$BacktestCommand: Starting Backtest [backtest-20260318-1774105496] from 2026-03-18 to 2026-03-18
+Mar-21 20:34 INFO  BacktestService     : 🧪 DB Mode Backtest Started: 1 days.
+Mar-21 20:34 INFO  BacktestService     : 📅 Trading Day: 2026-03-18
+Mar-21 20:34 INFO  BacktestService     : 📁 Loaded 381 NIFTY and 46001 Options candles into memory cache.
+Mar-21 20:34 INFO  BacktestService     : Generated 185528 virtual ticks. Replaying...
+Mar-21 20:34 INFO  TradeFlowManager    : 🚀 Starting Live Trade Engine | Session: 20260318-java-NIFTY-triple-confirmation
+🚩 Strategy: triple-confirmation (java-bot)
+Mar-21 20:34 INFO  StrategyService     : Strategy execution switched to: TripleConfirmationStrategy_ClientProxy
+Mar-21 20:34 INFO  StructuredLogger    : Loaded contracts into cache | symbol=NIFTY, series=OPTIDX, count=2075
+Mar-21 20:34 INFO  TradeFlowManager    : Resolved a daily grid of 83 Option Contracts + SPOT for 2026-03-18
+Mar-21 20:34 INFO  XtsMarketDataSocketClient: 📡 Subscribing to 83 instruments...
+Mar-21 20:34 INFO  XtsSessionManager   : Reusing existing market session from file.
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62509: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62555: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62556: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62557: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62561: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62562: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62563: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62564: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62565: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62566: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62568: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62572: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62617: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62621: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 1001: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 1002: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62625: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62642: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62644: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62645: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62646: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62647: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62648: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62660: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62661: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62662: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62663: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62664: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62665: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62674: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62677: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62680: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62681: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62682: null
+Mar-21 20:34 WARN  DataSyncService     : Failed to fetch OHLC for 62683: null
+Mar-21 20:34 INFO  TradeFlowManager    : Session Successfully Initialized and bound to StrategyEngine.
+Mar-21 20:34 INFO  StrategyService     : 🔁 Continuity Signal: LONG (triple-confirmation Entry) | Time: 18-MAR 09:24:00 | Timeframe: 180s | active:NIFTY 24MAR2026 CE 23700, inverse:NIFTY 24MAR2026 PE 23700 | Indicators: active-ema-21: 208.02, active-ema-21-prev: 206.33, active-ema-5: 220.55, active-ema-5-prev: 218.35, active-price: 224.95, active-price-prev: 240.10, ce-ema-21: 208.02, ce-ema-21-prev: 206.33, ce-ema-5: 220.55, ce-ema-5-prev: 218.35, ce-price: 224.95, ce-price-prev: 240.10, ema-21: 23612.17, ema-21-prev: 23602.81, ema-5: 23671.43, ema-5-prev: 23654.25, inverse-ema-21: 286.60, inverse-ema-21-prev: 293.61, inverse-ema-5: 238.81, inverse-ema-5-prev: 249.94, inverse-price: 216.55, inverse-price-prev: 203.85, nifty-ema-21: 23612.17, nifty-ema-21-prev: 23602.81, nifty-ema-5: 23671.43, nifty-ema-5-prev: 23654.25, nifty-price: 23705.80, nifty-price-prev: 23732.60, pe-ema-21: 286.60, pe-ema-21-prev: 293.61, pe-ema-5: 238.81, pe-ema-5-prev: 249.94, pe-price: 216.55, pe-price-prev: 203.85, price: 23705.80, price-prev: 23732.60
+Mar-21 20:34 INFO  PositionManager     : 💰 [FIXED] Quantity: 13 (Requested: 100, Max Affordable: 13)
+Mar-21 20:34 INFO  PositionManager     : 🟦 18-MAR 09:24:00 | Entry: NIFTY 24MAR2026 CE 23700 | 🔁 CONTINUITY | Purchased 13 lots(65) @ 224.95 | Total: 190,082
+Mar-21 20:34 INFO  PositionManager     : 🔴 18-MAR 09:24:30 | Exit STOP_LOSS: Hit: 218.20 | Peak: 225.65 | trade-ema-5: 220.55 | NIFTY 24MAR2026 CE 23700 | Sold 13 lots(65) @ 218.20 | Total: 184,379 | Action PnL: -5703 | Cycle PnL: -5703 | Session PnL: -5703
+Mar-21 20:34 INFO  BacktestService     : Replay progress: 10000 ticks emitted. Current time: 18-MAR 09:35:59
+Mar-21 20:34 INFO  BacktestService     : Replay progress: 20000 ticks emitted. Current time: 18-MAR 09:57:00
+Mar-21 20:34 INFO  StrategyService     : 🚩 Signal: SHORT (triple-confirmation Entry) | Time: 18-MAR 10:12:00 | Timeframe: 180s | active:NIFTY 24MAR2026 CE 23650, inverse:NIFTY 24MAR2026 PE 23650 | Indicators: active-ema-21: 245.06, active-ema-21-prev: 246.44, active-ema-5: 236.79, active-ema-5-prev: 239.56, active-price: 231.25, active-price-prev: 231.85, ce-ema-21: 245.06, ce-ema-21-prev: 246.44, ce-ema-5: 236.79, ce-ema-5-prev: 239.56, ce-price: 231.25, ce-price-prev: 231.85, ema-21: 23673.24, ema-21-prev: 23675.23, ema-5: 23665.42, ema-5-prev: 23671.46, inverse-ema-21: 221.36, inverse-ema-21-prev: 220.36, inverse-ema-5: 223.82, inverse-ema-5-prev: 220.05, inverse-price: 231.35, inverse-price-prev: 229.05, nifty-ema-21: 23673.24, nifty-ema-21-prev: 23675.23, nifty-ema-5: 23665.42, nifty-ema-5-prev: 23671.46, nifty-price: 23653.35, nifty-price-prev: 23656.95, pe-ema-21: 221.36, pe-ema-21-prev: 220.36, pe-ema-5: 223.82, pe-ema-5-prev: 220.05, pe-price: 231.35, pe-price-prev: 229.05, price: 23653.35, price-prev: 23656.95
+Mar-21 20:34 INFO  PositionManager     : 💰 [FIXED] Quantity: 12 (Requested: 100, Max Affordable: 12)
+Mar-21 20:34 INFO  PositionManager     : 🟦 18-MAR 10:12:00 | Entry: NIFTY 24MAR2026 PE 23650 | Purchased 12 lots(65) @ 231.35 | Total: 180,453
+Mar-21 20:34 INFO  PositionManager     : 🤟 18-MAR 10:13:15 | Break-Even Triggered! SL moved to Entry (231.35)
+Mar-21 20:34 INFO  PositionManager     : 🟠 18-MAR 10:13:15 | TARGET_1 Hit: NIFTY 24MAR2026 PE 23650 | Sold 3 lots(65) @ 235.98 | Total: 46,016 | Action PnL: +902
+Mar-21 20:34 INFO  PositionManager     : 🟢 18-MAR 10:13:30 | Exit BREAK_EVEN: Hit: 231.35 | Peak: 236.05 | trade-ema-5: 223.82 | NIFTY 24MAR2026 PE 23650 | Sold 9 lots(65) @ 231.35 | Total: 135,339 | Action PnL: +0 | Cycle PnL: +902 | Session PnL: -4800
+Mar-21 20:34 INFO  BacktestService     : Replay progress: 30000 ticks emitted. Current time: 18-MAR 10:19:59
+Mar-21 20:35 INFO  StrategyService     : 🚩 Signal: LONG (triple-confirmation Entry) | Time: 18-MAR 10:24:00 | Timeframe: 180s | active:NIFTY 24MAR2026 CE 23750, inverse:NIFTY 24MAR2026 PE 23750 | Indicators: active-ema-21: 193.30, active-ema-21-prev: 191.70, active-ema-5: 197.42, active-ema-5-prev: 191.46, active-price: 209.35, active-price-prev: 199.95, ce-ema-21: 193.30, ce-ema-21-prev: 191.70, ce-ema-5: 197.42, ce-ema-5-prev: 191.46, ce-price: 209.35, ce-price-prev: 199.95, ema-21: 23681.75, ema-21-prev: 23676.81, ema-5: 23699.71, ema-5-prev: 23684.02, inverse-ema-21: 262.16, inverse-ema-21-prev: 264.95, inverse-ema-5: 251.50, inverse-ema-5-prev: 260.14, inverse-price: 234.20, inverse-price-prev: 247.85, nifty-ema-21: 23681.75, nifty-ema-21-prev: 23676.81, nifty-ema-5: 23699.71, nifty-ema-5-prev: 23684.02, nifty-price: 23731.10, nifty-price-prev: 23707.10, pe-ema-21: 262.16, pe-ema-21-prev: 264.95, pe-ema-5: 251.50, pe-ema-5-prev: 260.14, pe-price: 234.20, pe-price-prev: 247.85, price: 23731.10, price-prev: 23707.10
+Mar-21 20:35 INFO  PositionManager     : 💰 [FIXED] Quantity: 14 (Requested: 100, Max Affordable: 14)
+Mar-21 20:35 INFO  PositionManager     : 🟦 18-MAR 10:24:00 | Entry: NIFTY 24MAR2026 CE 23750 | Purchased 14 lots(65) @ 209.35 | Total: 190,508
+Mar-21 20:35 INFO  PositionManager     : 🤟 18-MAR 10:26:15 | Break-Even Triggered! SL moved to Entry (209.35)
+Mar-21 20:35 INFO  PositionManager     : 🟠 18-MAR 10:26:15 | TARGET_1 Hit: NIFTY 24MAR2026 CE 23750 | Sold 3 lots(65) @ 213.54 | Total: 41,640 | Action PnL: +817
+Mar-21 20:35 INFO  PositionManager     : 🟢 18-MAR 10:26:30 | Exit BREAK_EVEN: Hit: 209.35 | Peak: 215.45 | trade-ema-5: 197.42 | NIFTY 24MAR2026 CE 23750 | Sold 11 lots(65) @ 209.35 | Total: 149,685 | Action PnL: +0 | Cycle PnL: +817 | Session PnL: -3983
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 40000 ticks emitted. Current time: 18-MAR 10:42:00
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 50000 ticks emitted. Current time: 18-MAR 11:04:30
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 60000 ticks emitted. Current time: 18-MAR 11:27:59
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 70000 ticks emitted. Current time: 18-MAR 11:49:30
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 80000 ticks emitted. Current time: 18-MAR 12:15:30
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 90000 ticks emitted. Current time: 18-MAR 12:42:15
+Mar-21 20:35 INFO  StrategyService     : 🚩 Signal: LONG (triple-confirmation Entry) | Time: 18-MAR 13:06:00 | Timeframe: 180s | active:NIFTY 24MAR2026 CE 23800, inverse:NIFTY 24MAR2026 PE 23800 | Indicators: active-ema-21: 213.80, active-ema-21-prev: 213.28, active-ema-5: 215.05, active-ema-5-prev: 213.07, active-price: 219.00, active-price-prev: 216.45, ce-ema-21: 213.80, ce-ema-21-prev: 213.28, ce-ema-5: 215.05, ce-ema-5-prev: 213.07, ce-price: 219.00, ce-price-prev: 216.45, ema-21: 23781.06, ema-21-prev: 23780.30, ema-5: 23782.51, ema-5-prev: 23779.47, inverse-ema-21: 235.56, inverse-ema-21-prev: 236.25, inverse-ema-5: 234.10, inverse-ema-5-prev: 236.85, inverse-price: 228.60, inverse-price-prev: 234.45, nifty-ema-21: 23781.06, nifty-ema-21-prev: 23780.30, nifty-ema-5: 23782.51, nifty-ema-5-prev: 23779.47, nifty-price: 23788.60, nifty-price-prev: 23783.80, pe-ema-21: 235.56, pe-ema-21-prev: 236.25, pe-ema-5: 234.10, pe-ema-5-prev: 236.85, pe-price: 228.60, pe-price-prev: 234.45, price: 23788.60, price-prev: 23783.80
+Mar-21 20:35 INFO  PositionManager     : 💰 [FIXED] Quantity: 13 (Requested: 100, Max Affordable: 13)
+Mar-21 20:35 INFO  PositionManager     : 🟦 18-MAR 13:06:00 | Entry: NIFTY 24MAR2026 CE 23800 | Purchased 13 lots(65) @ 219.00 | Total: 185,055
+Mar-21 20:35 INFO  PositionManager     : 🔴 18-MAR 13:06:30 | Exit STOP_LOSS: Hit: 212.43 | Peak: 219.50 | trade-ema-5: 215.05 | NIFTY 24MAR2026 CE 23800 | Sold 13 lots(65) @ 212.43 | Total: 179,503 | Action PnL: -5551 | Cycle PnL: -5551 | Session PnL: -9535
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 100000 ticks emitted. Current time: 18-MAR 13:09:59
+Mar-21 20:35 INFO  StrategyService     : 🚩 Signal: LONG (triple-confirmation Entry) | Time: 18-MAR 13:12:00 | Timeframe: 180s | active:NIFTY 24MAR2026 CE 23800, inverse:NIFTY 24MAR2026 PE 23800 | Indicators: active-ema-21: 213.50, active-ema-21-prev: 213.17, active-ema-5: 213.80, active-ema-5-prev: 212.33, active-price: 216.75, active-price-prev: 206.90, ce-ema-21: 213.50, ce-ema-21-prev: 213.17, ce-ema-5: 213.80, ce-ema-5-prev: 212.33, ce-price: 216.75, ce-price-prev: 206.90, ema-21: 23781.16, ema-21-prev: 23780.08, ema-5: 23782.96, ema-5-prev: 23778.46, inverse-ema-21: 235.36, inverse-ema-21-prev: 236.00, inverse-ema-5: 233.81, inverse-ema-5-prev: 236.22, inverse-price: 229.00, inverse-price-prev: 240.45, nifty-ema-21: 23781.16, nifty-ema-21-prev: 23780.08, nifty-ema-5: 23782.96, nifty-ema-5-prev: 23778.46, nifty-price: 23791.95, nifty-price-prev: 23770.35, pe-ema-21: 235.36, pe-ema-21-prev: 236.00, pe-ema-5: 233.81, pe-ema-5-prev: 236.22, pe-price: 229.00, pe-price-prev: 240.45, price: 23791.95, price-prev: 23770.35
+Mar-21 20:35 INFO  PositionManager     : 💰 [FIXED] Quantity: 13 (Requested: 100, Max Affordable: 13)
+Mar-21 20:35 INFO  PositionManager     : 🟦 18-MAR 13:12:00 | Entry: NIFTY 24MAR2026 CE 23800 | Purchased 13 lots(65) @ 216.75 | Total: 183,153
+Mar-21 20:35 INFO  PositionManager     : 🤟 18-MAR 13:13:15 | Break-Even Triggered! SL moved to Entry (216.75)
+Mar-21 20:35 INFO  PositionManager     : 🟠 18-MAR 13:13:15 | TARGET_1 Hit: NIFTY 24MAR2026 CE 23800 | Sold 3 lots(65) @ 221.09 | Total: 43,112 | Action PnL: +846
+Mar-21 20:35 INFO  PositionManager     : 🟠 18-MAR 13:14:15 | TARGET_2 Hit: NIFTY 24MAR2026 CE 23800 | Sold 3 lots(65) @ 223.25 | Total: 43,533 | Action PnL: +1267
+Mar-21 20:35 INFO  PositionManager     : 🟠 18-MAR 13:15:15 | TARGET_3 Hit: NIFTY 24MAR2026 CE 23800 | Sold 3 lots(65) @ 225.42 | Total: 43,956 | Action PnL: +1690
+Mar-21 20:35 INFO  PositionManager     : 🟢 18-MAR 13:16:30 | Exit TSL_ID: trade-ema-5: 217.00 | NIFTY 24MAR2026 CE 23800 | Sold 4 lots(65) @ 217.00 | Total: 56,420 | Action PnL: +65 | Cycle PnL: +3869 | Session PnL: -5666
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 110000 ticks emitted. Current time: 18-MAR 13:35:15
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 120000 ticks emitted. Current time: 18-MAR 14:00:59
+Mar-21 20:35 INFO  StrategyService     : 🚩 Signal: LONG (triple-confirmation Entry) | Time: 18-MAR 14:21:00 | Timeframe: 180s | active:NIFTY 24MAR2026 CE 23850, inverse:NIFTY 24MAR2026 PE 23850 | Indicators: active-ema-21: 203.39, active-ema-21-prev: 202.69, active-ema-5: 204.40, active-ema-5-prev: 201.40, active-price: 210.40, active-price-prev: 205.15, ce-ema-21: 203.39, ce-ema-21-prev: 202.69, ce-ema-5: 204.40, ce-ema-5-prev: 201.40, ce-price: 210.40, ce-price-prev: 205.15, ema-21: 23825.62, ema-21-prev: 23823.71, ema-5: 23833.83, ema-5-prev: 23828.36, inverse-ema-21: 233.28, inverse-ema-21-prev: 234.39, inverse-ema-5: 227.35, inverse-ema-5-prev: 229.98, inverse-price: 222.10, inverse-price-prev: 225.30, nifty-ema-21: 23825.62, nifty-ema-21-prev: 23823.71, nifty-ema-5: 23833.83, nifty-ema-5-prev: 23828.36, nifty-price: 23844.75, nifty-price-prev: 23835.45, pe-ema-21: 233.28, pe-ema-21-prev: 234.39, pe-ema-5: 227.35, pe-ema-5-prev: 229.98, pe-price: 222.10, pe-price-prev: 225.30, price: 23844.75, price-prev: 23835.45
+Mar-21 20:35 INFO  PositionManager     : 💰 [FIXED] Quantity: 14 (Requested: 100, Max Affordable: 14)
+Mar-21 20:35 INFO  PositionManager     : 🟦 18-MAR 14:21:00 | Entry: NIFTY 24MAR2026 CE 23850 | Purchased 14 lots(65) @ 210.40 | Total: 191,464
+Mar-21 20:35 INFO  PositionManager     : 🤟 18-MAR 14:25:15 | Break-Even Triggered! SL moved to Entry (210.40)
+Mar-21 20:35 INFO  PositionManager     : 🟠 18-MAR 14:25:15 | TARGET_1 Hit: NIFTY 24MAR2026 CE 23850 | Sold 3 lots(65) @ 214.61 | Total: 41,848 | Action PnL: +820
+Mar-21 20:35 INFO  PositionManager     : 🟠 18-MAR 14:25:15 | TARGET_2 Hit: NIFTY 24MAR2026 CE 23850 | Sold 3 lots(65) @ 216.71 | Total: 42,258 | Action PnL: +1230
+Mar-21 20:35 INFO  PositionManager     : 🟠 18-MAR 14:26:15 | TARGET_3 Hit: NIFTY 24MAR2026 CE 23850 | Sold 3 lots(65) @ 218.82 | Total: 42,669 | Action PnL: +1641
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 130000 ticks emitted. Current time: 18-MAR 14:26:59
+Mar-21 20:35 INFO  PositionManager     : 🟢 18-MAR 14:27:30 | Exit BREAK_EVEN: Hit: 210.40 | Peak: 219.30 | trade-ema-5: 209.24 | NIFTY 24MAR2026 CE 23850 | Sold 5 lots(65) @ 210.40 | Total: 68,380 | Action PnL: +0 | Cycle PnL: +3693 | Session PnL: -1972
+Mar-21 20:35 INFO  StrategyService     : 🚩 Signal: SHORT (triple-confirmation Entry) | Time: 18-MAR 14:39:00 | Timeframe: 180s | active:NIFTY 24MAR2026 CE 23800, inverse:NIFTY 24MAR2026 PE 23800 | Indicators: active-ema-21: 227.45, active-ema-21-prev: 229.03, active-ema-5: 219.50, active-ema-5-prev: 223.43, active-price: 211.65, active-price-prev: 213.60, ce-ema-21: 227.45, ce-ema-21-prev: 229.03, ce-ema-5: 219.50, ce-ema-5-prev: 223.43, ce-price: 211.65, ce-price-prev: 213.60, ema-21: 23824.07, ema-21-prev: 23826.62, ema-5: 23814.66, ema-5-prev: 23822.66, inverse-ema-21: 209.21, inverse-ema-21-prev: 208.28, inverse-ema-5: 210.88, inverse-ema-5-prev: 207.04, inverse-price: 218.55, inverse-price-prev: 215.00, nifty-ema-21: 23824.07, nifty-ema-21-prev: 23826.62, nifty-ema-5: 23814.66, nifty-ema-5-prev: 23822.66, nifty-price: 23798.65, nifty-price-prev: 23804.65, pe-ema-21: 209.21, pe-ema-21-prev: 208.28, pe-ema-5: 210.88, pe-ema-5-prev: 207.04, pe-price: 218.55, pe-price-prev: 215.00, price: 23798.65, price-prev: 23804.65
+Mar-21 20:35 INFO  PositionManager     : 💰 [FIXED] Quantity: 13 (Requested: 100, Max Affordable: 13)
+Mar-21 20:35 INFO  PositionManager     : 🟦 18-MAR 14:39:00 | Entry: NIFTY 24MAR2026 PE 23800 | Purchased 13 lots(65) @ 218.55 | Total: 184,674
+Mar-21 20:35 INFO  PositionManager     : 🤟 18-MAR 14:42:15 | Break-Even Triggered! SL moved to Entry (218.55)
+Mar-21 20:35 INFO  PositionManager     : 🟠 18-MAR 14:42:15 | TARGET_1 Hit: NIFTY 24MAR2026 PE 23800 | Sold 3 lots(65) @ 222.92 | Total: 43,469 | Action PnL: +852
+Mar-21 20:35 INFO  PositionManager     : 🟢 18-MAR 14:42:30 | Exit BREAK_EVEN: Hit: 218.55 | Peak: 224.40 | trade-ema-5: 213.82 | NIFTY 24MAR2026 PE 23800 | Sold 10 lots(65) @ 218.55 | Total: 142,057 | Action PnL: +0 | Cycle PnL: +852 | Session PnL: -1120
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 140000 ticks emitted. Current time: 18-MAR 14:50:59
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 150000 ticks emitted. Current time: 18-MAR 15:12:15
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 160000 ticks emitted. Current time: 18-MAR 15:44:00
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 170000 ticks emitted. Current time: 18-MAR 17:42:30
+Mar-21 20:35 INFO  BacktestService     : Replay progress: 180000 ticks emitted. Current time: 18-MAR 19:51:30
+Mar-21 20:35 INFO  BacktestService     : ========================================
+Mar-21 20:35 INFO  BacktestService     : BACKTEST TICK REPLAY COMPLETE. Total: 185528
+Mar-21 20:35 INFO  BacktestService     : ========================================
+Mar-21 20:35 INFO  BacktestService     : BACKTEST SUMMARY
+Mar-21 20:35 INFO  BacktestService     : Total trades processed: 16
+Mar-21 20:35 INFO  BacktestService     : Session PnL: -1120.60
+Mar-21 20:35 INFO  BacktestService     : ========================================
+Mar-21 20:35 INFO  CommandLineRunner$BacktestCommand: Backtest [backtest-20260318-1774105496] Complete. Saved to MongoDB. Total PnL: -1120.60
+Mar-21 20:35 INFO  quarkus             : tradebot-java stopped in 0.010s
