@@ -1,9 +1,14 @@
 package org.tradebot.repository;
 
+import static com.mongodb.client.model.Filters.and;
+import static com.mongodb.client.model.Filters.eq;
+import static com.mongodb.client.model.Filters.gte;
+import static com.mongodb.client.model.Projections.excludeId;
+import static com.mongodb.client.model.Projections.fields;
+import static com.mongodb.client.model.Projections.include;
+import static com.mongodb.client.model.Sorts.ascending;
+
 import com.mongodb.client.MongoCollection;
-import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.Projections;
-import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.UpdateOneModel;
 import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.WriteModel;
@@ -77,6 +82,44 @@ public class MasterDataRepository {
     return doc != null ? mapToInstrument(doc) : null;
   }
 
+  public Instrument findBySymbol(String symbol) {
+    Document doc = getCollection().find(new Document("displayName", symbol)).first();
+    if (doc == null) {
+      doc = getCollection().find(new Document("name", symbol)).first();
+    }
+    return doc != null ? mapToInstrument(doc) : null;
+  }
+
+  public List<Instrument> findAll() {
+    List<Instrument> instruments = new ArrayList<>();
+    getCollection().find().forEach(doc -> instruments.add(mapToInstrument(doc)));
+    return instruments;
+  }
+
+  public List<Instrument> findAll(Bson projection) {
+    List<Instrument> instruments = new ArrayList<>();
+    var find = getCollection().find();
+    if (projection != null) {
+      find.projection(projection);
+    }
+    find.forEach(doc -> instruments.add(mapToInstrument(doc)));
+    return instruments;
+  }
+
+  public List<Document> findAllDocuments() {
+    return findAllDocuments(null);
+  }
+
+  public List<Document> findAllDocuments(Bson projection) {
+    List<Document> docs = new ArrayList<>();
+    var find = getCollection().find();
+    if (projection != null) {
+      find.projection(projection);
+    }
+    find.forEach(docs::add);
+    return docs;
+  }
+
   private Instrument mapToInstrument(Document doc) {
     Instrument inst = new Instrument();
     Object id = doc.get("exchangeInstrumentID");
@@ -93,15 +136,15 @@ public class MasterDataRepository {
   public List<Instrument> findContractsBySymbolAndSeries(String symbol, String series, LocalDate effectiveDate) {
     String isoDate = effectiveDate.format(DateTimeFormatter.ISO_LOCAL_DATE);
 
-    Bson query = Filters.and(
-      Filters.eq("name", symbol),
-      Filters.eq("series", series),
-      Filters.gte("contractExpiration", isoDate));
+    Bson query = and(
+      eq("name", symbol),
+      eq("series", series),
+      gte("contractExpiration", isoDate));
 
-    Bson projection = Projections.fields(
-      Projections.include("exchangeInstrumentID", "strikePrice", "optionType", "description", "displayName",
+    Bson projection = fields(
+      include("exchangeInstrumentID", "strikePrice", "optionType", "description", "displayName",
         "contractExpiration"),
-      Projections.excludeId());
+      excludeId());
 
     List<Instrument> instruments = new ArrayList<>();
 
@@ -122,24 +165,24 @@ public class MasterDataRepository {
    * Returns the contract with the nearest expiration date.
    */
   public Instrument findContractByStrikeAndType(String symbol, String series, double strikePrice, int optionType,
-                                                LocalDate currentDate) {
+                                                 LocalDate currentDate) {
     String isoDate = currentDate.format(DateTimeFormatter.ISO_LOCAL_DATE);
 
-    Bson query = Filters.and(
-      Filters.eq("name", symbol),
-      Filters.eq("series", series),
-      Filters.eq("strikePrice", strikePrice),
-      Filters.eq("optionType", optionType),
-      Filters.gte("contractExpiration", isoDate));
+    Bson query = and(
+      eq("name", symbol),
+      eq("series", series),
+      eq("strikePrice", strikePrice),
+      eq("optionType", optionType),
+      gte("contractExpiration", isoDate));
 
-    Bson projection = Projections.fields(
-      Projections.include("exchangeInstrumentID", "strikePrice", "optionType", "description", "displayName",
+    Bson projection = fields(
+      include("exchangeInstrumentID", "strikePrice", "optionType", "description", "displayName",
         "contractExpiration"),
-      Projections.excludeId());
+      excludeId());
 
     Document doc = getCollection().find(query)
       .projection(projection)
-      .sort(Sorts.ascending("contractExpiration"))
+      .sort(ascending("contractExpiration"))
       .first();
 
     if (doc != null) {

@@ -66,6 +66,9 @@ public class TradeConfig {
   @ConfigProperty(name = "tradebot.strategy.log-active-indicator", defaultValue = "true")
   boolean logActiveIndicator;
 
+  @ConfigProperty(name = "tradebot.strategy.price-source", defaultValue = "open")
+  String priceSource;
+
   @Setter
   @Getter
   private boolean backtestMode;

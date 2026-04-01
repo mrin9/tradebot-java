@@ -51,6 +51,10 @@ public class CandleResamplingService {
       return;
     }
 
+    if (intervalSeconds <= 0) {
+      return;
+    }
+
     long periodStart = (timestampSec / intervalSeconds) * intervalSeconds;
 
     Long lastPeriodStart = lastPeriodStarts.get(instrumentId);
@@ -117,6 +121,9 @@ public class CandleResamplingService {
 
   // Test Helper
   public void setIntervalSeconds(int intervalSeconds) {
+    if (intervalSeconds <= 0) {
+      LOG.warn("Interval seconds set to 0 or negative. Resampling will be disabled or fall back to default.");
+    }
     this.intervalSeconds = intervalSeconds;
     this.currentCandles.clear();
     this.lastPeriodStarts.clear();

@@ -20,6 +20,7 @@
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
         <Or>
             <Class name="~org\.tradebot\.models\..*"/>
+            <Class name="~org\.tradebot\.dto\..*"/>
             <Class name="~org\.tradebot\.events\..*"/>
         </Or>
     </Match>

@@ -112,7 +112,30 @@ java -jar target/*-runner.jar [subcommand] [args]
 ./mvnw quarkus:dev -Dquarkus.args="backtest --start 2026-03-23 --end 2026-03-25 --sl 1.5 --targets 2.0,5.0,10.0 --budget 3-lots --use-be --verbose"
 ```
 
-### 4. Debugging
+### 4. API Server (Default Mode)
+
+The REST API server is the default entry point. If you start the application without any subcommand, it will stay alive to serve the UI on port `8080`.
+
+#### 🧩 Totally Decoupled CLI
+
+The CLI is now **fully independent** of the API server. When you run a subcommand (like `backtest` or `live`), the application automatically disables its internal HTTP server. 
+
+This means:
+- You can keep the API server running for the UI in one terminal.
+- You can start/stop as many CLI tasks as you want in other terminals.
+- **No port conflicts** (`8080` is reserved only for the base API process).
+
+| Goal | Command | API Server Status |
+|:-----|:--------|:-------------------|
+| **Serve UI / REST** | `java -jar .../quarkus-run.jar` | **Enabled** (Port 8080) |
+| **Live Trading** | `java -jar .../quarkus-run.jar live` | **Disabled** (Task only) |
+| **Backtest** | `java -jar .../quarkus-run.jar backtest ...` | **Disabled** (Task only) |
+| **Data Sync** | `java -jar .../quarkus-run.jar sync-master` | **Disabled** (Task only) |
+
+> [!TIP]
+> To see live updates in the UI while running a CLI task, simply keep one terminal running the base API server. The UI will fetch the latest state from MongoDB as the independent CLI process updates it.
+
+### 5. Debugging
 
 ```bash
 # Test XTS socket connectivity and watch incoming stream (reduced output)

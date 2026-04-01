@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import org.tradebot.core.config.MarketConstants;
+import org.tradebot.core.config.TradeConfig;
 import org.tradebot.core.logging.StructuredLogger;
 import org.tradebot.events.MarketTickEvent;
 import org.tradebot.models.Candle;
@@ -27,13 +28,20 @@ public class DataIngestionService {
   @Inject
   MarketConstants constants;
 
+  @Inject
+  TradeConfig tradeConfig;
+
   public void processRawTick(Candle candle, boolean isWarmup, boolean triggerDrift) {
     if (candle == null) {
       return;
     }
 
     long instrumentId = candle.getInstrumentId();
-    double price = candle.getClose();
+    String source = (tradeConfig != null && tradeConfig.getPriceSource() != null) 
+                    ? tradeConfig.getPriceSource().toLowerCase() : "close";
+    
+    double price = "open".equals(source) ? candle.getOpen() : candle.getClose();
+    
     logger.debug("Received market tick", "instrumentId", instrumentId, "price", price, "warmup", isWarmup);
 
     // 1. Removed dynamic Drift Detection

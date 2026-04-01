@@ -1,8 +1,8 @@
 {
   "market" : {
-    "token" : "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySUQiOiJURVNUMjdfTUFSS0VUXzFkZjI5OGU2Mjc3MGRjNGMyNWY0NTMiLCJwdWJsaWNLZXkiOiIxZGYyOThlNjI3NzBkYzRjMjVmNDUzIiwiaWF0IjoxNzc0OTMyNDc1LCJleHAiOjE3NzUwMTg4NzV9.B2DfspD7dZw4scYIgdoKp4ARWoGi85C3Et9_hoQWhro",
+    "token" : "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySUQiOiJURVNUMjdfTUFSS0VUXzFkZjI5OGU2Mjc3MGRjNGMyNWY0NTMiLCJwdWJsaWNLZXkiOiIxZGYyOThlNjI3NzBkYzRjMjVmNDUzIiwiaWF0IjoxNzc1MDI5MTIwLCJleHAiOjE3NzUxMTU1MjB9.Xg8xAnnsEgXLkng6s-NkBsko5HXhxd-TvzzTtuspiPc",
     "userID" : "TEST27_MARKET",
     "isInvestorClient" : false,
-    "createdAt" : "2026-03-31T04:47:55.940340Z"
+    "createdAt" : "2026-04-01T07:38:40.579134Z"
   }
 }

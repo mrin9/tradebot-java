@@ -1,5 +1,6 @@
 package org.tradebot.xts;
 
+import com.mongodb.client.MongoCollection;
 import io.vertx.core.json.JsonObject;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -7,7 +8,11 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.bson.Document;
 import org.jboss.logging.Logger;
+import org.tradebot.core.config.MarketConstants;
+import org.tradebot.models.Instrument;
+import org.tradebot.repository.MasterDataRepository;
 import org.tradebot.utils.EpochConversionUtil;
 
 public class XtsNormalizer {
@@ -24,6 +29,57 @@ public class XtsNormalizer {
     "priceBandLow", "freezeQty", "tickSize", "lotSize", "multiplier",
     "underlyingInstrumentId", "underlyingIndexName", "contractExpiration",
     "strikePrice", "optionType", "displayName", "priceNumerator", "priceDenominator");
+
+  public static long getInstrumentId(MasterDataRepository repository, MarketConstants constants, String identifier) {
+    try {
+      return Long.parseLong(identifier);
+    } catch (NumberFormatException e) {
+      // ignore
+    }
+
+    String upper = identifier.toUpperCase();
+    if (Arrays.asList("NIFTY", "NIFTY 50", "NIFTY50", "NIFTY_50").contains(upper)) {
+      return constants.getNiftyInstrumentId();
+    }
+
+    Instrument inst = repository.findByDescription(identifier);
+    if (inst == null) {
+      inst = repository.findBySymbol(identifier);
+    }
+
+    if (inst != null) {
+      return inst.getId();
+    }
+
+    throw new IllegalArgumentException("Instrument not found for identifier: " + identifier);
+  }
+
+  public static long getInstrumentId(MongoCollection<Document> collection, String identifier, long niftyId) {
+    try {
+      return Long.parseLong(identifier);
+    } catch (NumberFormatException e) {
+      // ignore
+    }
+
+    String upper = identifier.toUpperCase();
+    if (Arrays.asList("NIFTY", "NIFTY 50", "NIFTY50", "NIFTY_50").contains(upper)) {
+      return niftyId;
+    }
+
+    Document query = new Document("$or", Arrays.asList(
+      new Document("description", identifier),
+      new Document("name", identifier),
+      new Document("nameWithSeries", identifier)
+    ));
+
+    Document doc = collection.find(query).first();
+    if (doc != null) {
+      Object id = doc.get("exchangeInstrumentID");
+      return id instanceof Number ? ((Number) id).longValue() : 0L;
+    }
+
+    throw new IllegalArgumentException("Instrument not found for identifier: " + identifier);
+  }
 
   public static Map<String, Object> parseXtsMasterLine(String line) {
     if (line == null || line.trim().isEmpty()) {

@@ -25,6 +25,7 @@ import org.tradebot.services.PositionManager;
 import org.tradebot.services.StrategyService;
 import org.tradebot.services.WarmupService;
 import org.tradebot.services.XtsMarketDataSocketClient;
+import org.tradebot.utils.SessionUtils;
 import org.tradebot.utils.TradeFormatter;
 
 /**
@@ -128,7 +129,7 @@ public class TradeFlowManager {
     }
 
     String strategyId = tradeConfig.getStrategyId();
-    String sessionId = sessionDate.toString().replace("-", "") + "-java-" + symbol + "-" + strategyId;
+    String sessionId = SessionUtils.generateSessionId(strategyId, symbol);
     LOG.info(TradeFormatter.formatSessionStart(sessionId, strategyId, "java-bot"));
 
     // 1. Fetch Dynamic Strategy Config

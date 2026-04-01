@@ -1,9 +1,15 @@
 package org.tradebot.repository;
 
+import static com.mongodb.client.model.Filters.and;
+import static com.mongodb.client.model.Filters.eq;
+import static com.mongodb.client.model.Filters.gte;
+import static com.mongodb.client.model.Filters.lt;
+import static com.mongodb.client.model.Filters.lte;
+import static com.mongodb.client.model.Sorts.ascending;
+import static com.mongodb.client.model.Sorts.descending;
+
 import com.mongodb.bulk.BulkWriteResult;
 import com.mongodb.client.MongoCollection;
-import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.UpdateOneModel;
 import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.WriteModel;
@@ -68,8 +74,8 @@ public class CandleRepository {
 
   public List<Document> findRecentBefore(String collectionName, long instrumentId, long beforeTimestamp, int limit) {
     MongoCollection<Document> coll = connectionManager.getDatabase().getCollection(collectionName);
-    List<Document> results = coll.find(Filters.and(Filters.eq("i", instrumentId), Filters.lt("t", beforeTimestamp)))
-      .sort(Sorts.descending("t"))
+    List<Document> results = coll.find(and(eq("i", instrumentId), lt("t", beforeTimestamp)))
+      .sort(descending("t"))
       .limit(limit)
       .into(new ArrayList<>())
       .stream()
@@ -91,30 +97,66 @@ public class CandleRepository {
   }
 
   /**
-   * Find candles in a time range for a collection (sorted by timestamp ascending).
+   * Find candles in a time range for a collection and instrument (sorted by timestamp ascending).
+   */
+  public List<Document> findByTimeRange(String collectionName, long instrumentId, long startTimestamp, long endTimestamp) {
+    MongoCollection<Document> coll = connectionManager.getDatabase().getCollection(collectionName);
+    Bson query = and(
+      eq("i", instrumentId),
+      gte("t", startTimestamp),
+      lte("t", endTimestamp)
+    );
+    return coll.find(query)
+      .sort(ascending("t"))
+      .into(new ArrayList<>());
+  }
+
+  /**
+   * Find all candles in a time range for a collection (sorted by timestamp ascending).
    */
   public List<Document> findByTimeRange(String collectionName, long startTimestamp, long endTimestamp) {
     MongoCollection<Document> coll = connectionManager.getDatabase().getCollection(collectionName);
-    Bson query = Filters.and(
-      Filters.gte("t", startTimestamp),
-      Filters.lte("t", endTimestamp)
+    Bson query = and(
+      gte("t", startTimestamp),
+      lte("t", endTimestamp)
     );
     return coll.find(query)
-      .sort(Sorts.ascending("t"))
+      .sort(ascending("t"))
       .into(new ArrayList<>());
+  }
+
+  public Document findLatest(String collectionName, long instrumentId) {
+    MongoCollection<Document> coll = connectionManager.getDatabase().getCollection(collectionName);
+    return coll.find(eq("i", instrumentId))
+      .sort(descending("t"))
+      .first();
+  }
+
+  public boolean hasDataBefore(String collectionName, long instrumentId, long timestamp) {
+    MongoCollection<Document> coll = connectionManager.getDatabase().getCollection(collectionName);
+    return coll.find(and(eq("i", instrumentId), lt("t", timestamp)))
+      .limit(1)
+      .first() != null;
   }
 
   /**
    * Find candles in a time range for nifty collection.
    */
   public List<Document> findNiftyByTimeRange(long startTimestamp, long endTimestamp) {
-    return findByTimeRange(constants.getNiftyCandleCollection(), startTimestamp, endTimestamp);
+    return findByTimeRange(constants.getNiftyCandleCollection(), constants.getNiftyInstrumentId(), startTimestamp, endTimestamp);
+  }
+
+  /**
+   * Find ALL candles in a time range for options collection (used for backtests).
+   */
+  public List<Document> findOptionsByTimeRange(long startTimestamp, long endTimestamp) {
+    return findByTimeRange(constants.getOptionsCandleCollection(), startTimestamp, endTimestamp);
   }
 
   /**
    * Find candles in a time range for options collection.
    */
-  public List<Document> findOptionsByTimeRange(long startTimestamp, long endTimestamp) {
-    return findByTimeRange(constants.getOptionsCandleCollection(), startTimestamp, endTimestamp);
+  public List<Document> findOptionsByTimeRange(long instrumentId, long startTimestamp, long endTimestamp) {
+    return findByTimeRange(constants.getOptionsCandleCollection(), instrumentId, startTimestamp, endTimestamp);
   }
 }

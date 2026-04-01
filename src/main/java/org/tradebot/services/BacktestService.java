@@ -43,8 +43,9 @@ public class BacktestService {
   @Inject
   org.tradebot.core.config.TradeConfig config;
 
-  public void runBacktest(Instant start, Instant end) {
+  public java.util.Map<String, Double> runBacktest(Instant start, Instant end) {
     orchestrator.setBacktestMode(true);
+    java.util.Map<String, Double> dailyPnlMap = new java.util.TreeMap<>();
 
     long days = Duration.between(start, end).toDays();
     if (days == 0) {
@@ -91,6 +92,7 @@ public class BacktestService {
         double dailyPnl = positionManager.getSessionRealizedPnl() - lastEodPnl;
         LOG.infof("Day %s PnL: %,.0f | Total: %,.0f",
           lastProcessedDate, dailyPnl, positionManager.getSessionRealizedPnl());
+        dailyPnlMap.put(lastProcessedDate.toString(), dailyPnl);
         lastEodPnl = positionManager.getSessionRealizedPnl();
       }
 
@@ -123,6 +125,7 @@ public class BacktestService {
       double dailyPnl = positionManager.getSessionRealizedPnl() - lastEodPnl;
       LOG.infof("Day %s PnL: %,.0f | Total: %,.0f",
         lastProcessedDate, dailyPnl, positionManager.getSessionRealizedPnl());
+      dailyPnlMap.put(lastProcessedDate.toString(), dailyPnl);
     }
 
     LOG.infof("REPLAY COMPLETE. Total: %,d Ticks", count);
@@ -150,6 +153,8 @@ public class BacktestService {
       cycles, positionManager.getEntryCount() + positionManager.getExitCount(), 
       positionManager.getEntryCount(), positionManager.getExitCount());
     LOG.infof("========================================");
+    
+    return dailyPnlMap;
   }
 
   private void explodeCandleToTick(Document candleDocument, int priority, PriorityQueue<VirtualTick> queue) {

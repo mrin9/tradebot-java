@@ -20,6 +20,7 @@ import org.tradebot.services.BacktestService;
 import org.tradebot.services.DataSyncService;
 import org.tradebot.services.PositionManager;
 import org.tradebot.services.XtsMarketDataSocketClient;
+import org.tradebot.utils.SessionUtils;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
@@ -33,7 +34,15 @@ import picocli.CommandLine.Option;
   CommandLineRunner.DebugSocketCommand.class,
   CommandLineRunner.AnalyzeCommand.class
 })
-public class CommandLineRunner {
+public class CommandLineRunner implements Runnable {
+
+  private static final Logger LOG = Logger.getLogger(CommandLineRunner.class);
+
+  @Override
+  public void run() {
+    LOG.info("🚀 Tradebot Java API Server is running...");
+    LOG.info("No CLI subcommand specified. Listening for REST API requests.");
+  }
 
   /**
    * Applies optional CLI overrides to the runtime TradeConfig.
@@ -44,7 +53,10 @@ public class CommandLineRunner {
     String strategyId, String strike, String budget,
     Double sl, String targets, Boolean useBe,
     String tslId, Double tsl, String investMode,
-    Boolean logActiveIndicator) {
+    Boolean logActiveIndicator, String priceSource) {
+    if (priceSource != null) {
+      config.setPriceSource(priceSource);
+    }
     if (strategyId != null) {
       config.setStrategyId(strategyId);
     }
@@ -148,6 +160,9 @@ public class CommandLineRunner {
     @Option(names = {"--verbose"}, description = "Enable verbose indicator and warmup logs")
     Boolean verbose;
 
+    @Option(names = {"--price-source"}, description = "Price source (open, close)")
+    String priceSource;
+
     @Inject
     PositionManager positionManager;
 
@@ -162,17 +177,11 @@ public class CommandLineRunner {
       String effectiveEnd = endDate == null || endDate.isBlank() ? startDate : endDate;
 
       // Apply CLI Overrides only if provided
-      applyCliOverrides(config, strategyId, strike, budget, sl, targets, useBe, tslId, tsl, investMode, null);
+      applyCliOverrides(config, strategyId, strike, budget, sl, targets, useBe, tslId, tsl, investMode, null, priceSource);
 
       String actualStrategyId = config.getStrategyId() != null ? config.getStrategyId() : "unknown";
-      String strategyPart = actualStrategyId.split("-")[0];
-      if (strategyPart.length() > 10) {
-          strategyPart = strategyPart.substring(0, 10);
-      }
-      String timePart = LocalDateTime.now().format(DateTimeFormatter.ofPattern("HHmm"));
-      String datePart = LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMMdd")).toLowerCase();
-      String randomPart = java.util.UUID.randomUUID().toString().substring(0, 3);
-      String sessionId = String.format("%s-%s-%s-%s", datePart, timePart, strategyPart, randomPart);
+      String sessionId = SessionUtils.generateSessionId(actualStrategyId, "backtest");
+      positionManager.clearStateForTesting();
 
       LOG.infof("Starting Backtest [%s] from %s to %s", sessionId, startDate, effectiveEnd);
       if (verbose != null) {
@@ -181,7 +190,6 @@ public class CommandLineRunner {
 
       config.setRecordPaperTrade(false); // Backtest mode
       positionManager.setSessionId(sessionId);
-      positionManager.clearStateForTesting();
 
       DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd");
       LocalDate startLocal = LocalDate.parse(startDate, dtf);
@@ -195,7 +203,7 @@ public class CommandLineRunner {
         ? endLocal.atTime(23, 59, 59).atZone(zone).toInstant()
         : endLocal.atTime(15, 30).atZone(zone).toInstant();
 
-      backtestService.runBacktest(start, end);
+      java.util.Map<String, Double> dailyPnl = backtestService.runBacktest(start, end);
 
       // Save Summary
       List<Position> history = positionManager.getTradesHistory();
@@ -209,8 +217,15 @@ public class CommandLineRunner {
       strategyDoc.remove("timeframe");
       strategyDoc.remove("timeframe_seconds");
 
+      // Format budget as string (e.g., 200000-inr or 10-lots)
+      String budgetStr = config.getBudgetMode() == TradeConfig.BudgetMode.LOTS
+        ? config.getTotalQuantity() + "-lots"
+        : (int) config.getBudget() + "-inr";
+
       // Merge runtime config (CAMEL CASE)
-      strategyDoc.append("budget", config.getBudget())
+      strategyDoc.append("budget", budgetStr)
+                 .append("startDate", startDate)
+                 .append("endDate", effectiveEnd)
                  .append("slPct", config.getSlPct())
                  .append("targets", config.getTargetPct())
                  .append("tslId", config.getTslId())
@@ -221,9 +236,11 @@ public class CommandLineRunner {
                  .append("pyramidSteps", config.getPyramidSteps())
                  .append("pyramidConfirm", config.getPyramidConfirmPts())
                  .append("timeframeSeconds", 180)
+                 .append("niftyLotSize", constants.getNiftyLotSize())
+                 .append("priceSource", config.getPriceSource())
                  .append("indicators", strategyConfigRepository.getIndicatorStrings(config.getStrategyId()));
 
-      backtestRepository.saveSessionSummary(sessionId, history, totalPnL, config.getBudget(), strategyDoc);
+      backtestRepository.saveSessionSummary(sessionId, history, totalPnL, config.getBudget(), strategyDoc, dailyPnl);
       LOG.infof("✅ Session Summary saved for %s in backtest (%d cycles) | Total PnL: %,.2f",
         sessionId, history.size(), totalPnL);
     }
@@ -268,16 +285,19 @@ public class CommandLineRunner {
 
     @Option(names = {"--invest-mode"}, description = "Investment Mode (fixed, compound)")
     String investMode;
-    
+
     @Option(names = {"--log-active-indicator"}, description = "Dump indicators and OHLC on trade entry")
     Boolean logActiveIndicator;
+
+    @Option(names = {"--price-source"}, description = "Price source (open, close)")
+    String priceSource;
 
     @Override
     public void run() {
       LOG.info("Starting Live Trading Engine...");
 
       // Apply CLI Overrides only if provided
-      applyCliOverrides(config, strategyId, strike, budget, sl, targets, useBe, tslId, tsl, investMode, logActiveIndicator);
+      applyCliOverrides(config, strategyId, strike, budget, sl, targets, useBe, tslId, tsl, investMode, logActiveIndicator, priceSource);
 
       // 🟢 CRITICAL: Subscribe to Nifty Spot to bootstrap the session setup
       socketClient.subscribe(List.of(
