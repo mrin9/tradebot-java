@@ -4,6 +4,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +25,8 @@ import org.tradebot.models.Position;
 import org.tradebot.models.SignalPayload;
 import org.tradebot.models.enums.SignalType;
 import org.tradebot.repository.TradeRepository;
+import org.tradebot.services.order.OrderManager;
+import org.tradebot.services.order.OrderResult;
 import org.tradebot.utils.TradeFormatter;
 
 @ApplicationScoped
@@ -62,6 +67,10 @@ public class PositionManager {
   private int exitCount = 0;
   private boolean isBacktestMode = false;
 
+  @Getter
+  @Setter
+  private OrderManager orderManager;
+
   public void setBacktestMode(boolean mode) {
     this.isBacktestMode = mode;
   }
@@ -93,6 +102,14 @@ public class PositionManager {
     SignalPayload payload = event.payload();
     long instrumentId = payload.instrumentId();
 
+    // Guard 1: Trade Start Time — block all signals before market open
+    ZonedDateTime signalZdt = payload.timestamp().atZone(ZoneId.of(constants.getTimezone()));
+    LocalTime signalTime = signalZdt.toLocalTime();
+    LocalTime startTime = LocalTime.parse(config.getTradeStartTime());
+    if (signalTime.isBefore(startTime)) {
+      return;
+    }
+
     Position currentPosition = activePositions.get(instrumentId);
 
     // Java 26 Switch Expression
@@ -120,6 +137,16 @@ public class PositionManager {
   }
 
   private void openPosition(long instrumentId, SignalPayload payload) {
+    // Guard 2: Last Entry Time — block new entries after cutoff
+    ZonedDateTime signalZdt = payload.timestamp().atZone(ZoneId.of(constants.getTimezone()));
+    LocalTime signalTime = signalZdt.toLocalTime();
+    LocalTime lastEntryTime = LocalTime.parse(config.getTradeLastEntryTime());
+    if (!signalTime.isBefore(lastEntryTime)) {
+      LOG.warnf("🛑 Late Day Block: Attempting to enter trade at %s which is >= %s. Skipping.",
+        signalTime, config.getTradeLastEntryTime());
+      return;
+    }
+
     Position position = new Position();
     position.setInstrumentId(instrumentId);
     position.setDisplaySymbol(payload.displaySymbol());
@@ -151,11 +178,27 @@ public class PositionManager {
 
     if (totalQuantity <= 0) {
       totalQuantity = 1; // Minimum 1 lot
-
     }
     int pct = config.getPyramidSteps().getFirst();
     int qty = Math.max(1, (totalQuantity * pct) / 100);
 
+    // Place order FIRST via OrderManager, then use filled price
+    double filledPrice = payload.price();
+    if (orderManager != null) {
+      OrderResult orderResult = orderManager.placeOrder(
+        String.valueOf(instrumentId), "BUY", qty, "MARKET", payload.price(), payload.timestamp());
+      String orderId = orderResult.orderId();
+      if (orderId != null && !orderId.isBlank()) {
+        OrderResult status = orderManager.getOrderStatus(orderId);
+        if (!"FILLED".equals(status.status())) {
+          LOG.warnf("⚠️ Entry order %s not filled: %s. Skipping entry.", orderId, status.status());
+          return;
+        }
+        filledPrice = status.price() > 0 ? status.price() : payload.price();
+      }
+    }
+
+    position.setEntryPrice(filledPrice);
     position.setTotalIntendedQuantity(totalQuantity);
     position.setInitialQuantity(qty);
     position.setRemainingQuantity(qty);
@@ -163,13 +206,13 @@ public class PositionManager {
 
     // 🔴 CRITICAL FIX: Since we only buy options (CE or PE), we are always LONG the contract.
     // We want the price to rise regardless of whether it's a LONG or SHORT bias signal.
-    // Percentage-based SL and Targets
-    double slVal = payload.price() * (config.getSlPct() / 100.0);
-    position.setSlPrice(Math.round((payload.price() - slVal) * 100.0) / 100.0);
+    // Percentage-based SL and Targets — using filledPrice
+    double slVal = filledPrice * (config.getSlPct() / 100.0);
+    position.setSlPrice(Math.round((filledPrice - slVal) * 100.0) / 100.0);
     position.setInitialSlPrice(position.getSlPrice());
     position.setTargetPrices(new ArrayList<>());
     for (Double targetProfitPercentage : config.getTargetPct()) {
-      double targetExitPrice = payload.price() * (1 + targetProfitPercentage / 100.0);
+      double targetExitPrice = filledPrice * (1 + targetProfitPercentage / 100.0);
       position.getTargetPrices().add(Math.round(targetExitPrice * 100.0) / 100.0);
     }
 
@@ -221,8 +264,24 @@ public class PositionManager {
     int pct = config.getPyramidSteps().get(nextStep);
     int addQty = Math.max(1, (position.getTotalIntendedQuantity() * pct) / 100);
 
+    // Place order via OrderManager, verify fill
+    double filledPrice = payload.price();
+    if (orderManager != null) {
+      OrderResult orderResult = orderManager.placeOrder(
+        String.valueOf(payload.instrumentId()), "BUY", addQty, "MARKET", payload.price(), payload.timestamp());
+      String orderId = orderResult.orderId();
+      if (orderId != null && !orderId.isBlank()) {
+        OrderResult status = orderManager.getOrderStatus(orderId);
+        if (!"FILLED".equals(status.status())) {
+          LOG.warnf("⚠️ Pyramid order %s not filled: %s", orderId, status.status());
+          return;
+        }
+        filledPrice = status.price() > 0 ? status.price() : payload.price();
+      }
+    }
+
     double oldTotal = position.getEntryPrice() * position.getRemainingQuantity();
-    double newTotal = payload.price() * addQty;
+    double newTotal = filledPrice * addQty;
     position.setEntryPrice((oldTotal + newTotal) / (position.getRemainingQuantity() + addQty));
     position.setRemainingQuantity(position.getRemainingQuantity() + addQty);
     position.setInitialQuantity(position.getInitialQuantity() + addQty);
@@ -247,7 +306,7 @@ public class PositionManager {
     // LOG PYRAMID
     LOG.info(String.format("📈 [%s] PYRAMID Step %d/%d: Added %d lots @ %.2f | New Avg: %.2f | Total Qty: %d",
       DateTimeFormatter.ISO_INSTANT.format(payload.timestamp()),
-      nextStep + 1, config.getPyramidSteps().size(), addQty, payload.price(), position.getEntryPrice(), position.getRemainingQuantity()));
+      nextStep + 1, config.getPyramidSteps().size(), addQty, filledPrice, position.getEntryPrice(), position.getRemainingQuantity()));
 
     // DIAGNOSTIC DUMP (Pyramid)
     if (config.isLogActiveIndicator() && !isBacktestMode) {
@@ -276,6 +335,16 @@ public class PositionManager {
     double low = tick.getLow();
     Instant timestamp = tick.getTimestamp();
 
+    // Guard 3: EOD Square Off — auto-close at square-off time
+    ZonedDateTime tickZdt = timestamp.atZone(ZoneId.of(constants.getTimezone()));
+    LocalTime tickTime = tickZdt.toLocalTime();
+    LocalTime squareOffTime = LocalTime.parse(config.getTradeSquareOffTime());
+    if (!tickTime.isBefore(squareOffTime)) {
+      LOG.warnf("⏰ EOD SQUARE OFF Triggered at %s! Force closing position %d.", tickTime, instrumentId);
+      closePosition(instrumentId, currentPrice, timestamp, "EOD_SQUARE_OFF", "Auto Square Off at " + config.getTradeSquareOffTime());
+      return;
+    }
+
     currentPosition.setCurrentPrice(currentPrice);
     currentPosition.updateExtremes(high, low);
 
@@ -289,8 +358,6 @@ public class PositionManager {
     if (timestamp.isBefore(currentPosition.getEntryTime())) {
       return;
     }
-    // LOG.infof("⚔️ Guard Bypassed: Tick %s (Min %s) is after Entry %s (Min %s). Checking risk...",
-    //     timestamp, tickMin, currentPosition.getEntryTime(), entryMin);
 
     // 0. Pre-calculate Indicator Context if TSL is active
     String indicatorContext = "";
@@ -318,8 +385,8 @@ public class PositionManager {
         reason = "TSL_PCT";
       }
 
-      String desc = String.format("(Hit: %.2f | Peak: %.2f%s)", currentPosition.getSlPrice(), currentPosition.getHighestPrice(), indicatorContext);
-      closePosition(instrumentId, currentPosition.getSlPrice(), timestamp, reason, desc);
+      String desc = String.format("(Hit: %.2f | Peak: %.2f%s)", low, currentPosition.getHighestPrice(), indicatorContext);
+      closePosition(instrumentId, low, timestamp, reason, desc);
       return;
     }
 
@@ -363,14 +430,14 @@ public class PositionManager {
               double floor = indicatorValue * (1 - config.getTslPct() / 100.0);
               if (lastNiftyPrice <= floor) {
                  String desc = String.format("(%s%s: %.2f | Nifty: %.2f)", displayPrefix, baseKey, indicatorValue, lastNiftyPrice);
-                 closePosition(instrumentId, currentPrice, timestamp, "TSL_ID", desc);
+                 closePosition(instrumentId, low, timestamp, "TSL_ID", desc);
                  return;
               }
             } else if (currentPosition.getIntent() == SignalType.SHORT) { // PE - Exit if Nifty rises above EMA
               double ceiling = indicatorValue * (1 + config.getTslPct() / 100.0);
               if (lastNiftyPrice >= ceiling) {
                  String desc = String.format("(%s%s: %.2f | Nifty: %.2f)", displayPrefix, baseKey, indicatorValue, lastNiftyPrice);
-                 closePosition(instrumentId, currentPrice, timestamp, "TSL_ID", desc);
+                 closePosition(instrumentId, low, timestamp, "TSL_ID", desc);
                  return;
               }
             }
@@ -379,7 +446,7 @@ public class PositionManager {
             double floor = indicatorValue * (1 - config.getTslPct() / 100.0);
             if (low <= floor) {
               String desc = String.format("(%s%s: %.2f)", displayPrefix, baseKey, indicatorValue);
-              closePosition(instrumentId, Math.round(floor * 100.0) / 100.0, timestamp, "TSL_ID", desc);
+              closePosition(instrumentId, low, timestamp, "TSL_ID", desc);
               return;
             }
           }
@@ -407,9 +474,11 @@ public class PositionManager {
         if (closeQty == currentPosition.getRemainingQuantity()) {
             reason = "EXIT";
             desc = "Exhausted via Target " + currentPosition.getAchievedTargets();
+        } else {
+            desc = String.format("%.2f", high);
         }
 
-        closeFractional(instrumentId, nextTarget, timestamp, reason, closeQty, desc);
+        closeFractional(instrumentId, high, timestamp, reason, closeQty, desc);
 
         if (!activePositions.containsKey(instrumentId)) {
           break;
@@ -435,8 +504,24 @@ public class PositionManager {
       return;
     }
 
+    // Place exit order via OrderManager, use filled price for PnL
+    double filledPrice = exitPrice;
+    if (orderManager != null && closeQty > 0) {
+      OrderResult orderResult = orderManager.placeOrder(
+        String.valueOf(instrumentId), "SELL", closeQty, "MARKET", exitPrice, timestamp);
+      String orderId = orderResult.orderId();
+      if (orderId != null && !orderId.isBlank()) {
+        OrderResult status = orderManager.getOrderStatus(orderId);
+        if ("FILLED".equals(status.status())) {
+          filledPrice = status.price() > 0 ? status.price() : exitPrice;
+        } else {
+          LOG.warnf("⚠️ Exit order %s not filled: %s. Using signal price.", orderId, status.status());
+        }
+      }
+    }
+
     // 🔴 CRITICAL FIX: Since we only buy options, we are always LONG the contract.
-    double actionPnl = (exitPrice - currentPosition.getEntryPrice()) * closeQty * constants.getNiftyLotSize();
+    double actionPnl = (filledPrice - currentPosition.getEntryPrice()) * closeQty * constants.getNiftyLotSize();
 
     currentPosition.setRealizedPnl(currentPosition.getRealizedPnl() + actionPnl);
     sessionRealizedPnl += actionPnl;

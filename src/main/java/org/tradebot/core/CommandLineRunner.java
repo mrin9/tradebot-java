@@ -292,9 +292,18 @@ public class CommandLineRunner implements Runnable {
     @Option(names = {"--price-source"}, description = "Price source (open, close)")
     String priceSource;
 
+    @Option(names = {"--papertrade"}, description = "Paper trade mode (default: true). Set to false for REAL money trading.", defaultValue = "true")
+    Boolean papertrade;
+
     @Override
     public void run() {
       LOG.info("Starting Live Trading Engine...");
+
+      // Apply papertrade flag FIRST (controls order manager selection)
+      if (papertrade != null) {
+        config.setPapertrade(papertrade);
+      }
+      LOG.infof("📋 Paper Trade Mode: %s", config.isPapertrade() ? "ON (Mock Orders)" : "OFF (REAL ORDERS)");
 
       // Apply CLI Overrides only if provided
       applyCliOverrides(config, strategyId, strike, budget, sl, targets, useBe, tslId, tsl, investMode, logActiveIndicator, priceSource);

@@ -99,7 +99,7 @@ java -jar target/*-runner.jar [subcommand] [args]
 ./mvnw quarkus:dev -Dquarkus.args="live"
 
 # Run with specific strategy, budget, and risk parameters
-./mvnw quarkus:dev -Dquarkus.args="live --strategy-id triple-confirmation --budget 10-lots --sl 2.0 --targets 2.0,5.0 --tsl 1.0 --log-active-indicator"
+./mvnw quarkus:dev -Dquarkus.args="live --strategy-id triple-confirmation --budget 10-lots --sl 4.0 --targets 3.0 --tsl 0.5 --log-active-indicator"
 ```
 
 ### 3. Backtesting
@@ -109,7 +109,7 @@ java -jar target/*-runner.jar [subcommand] [args]
 ./mvnw quarkus:dev -Dquarkus.args="backtest --start 2026-03-19 --end 2026-03-19"
 
 # Run backtest with custom risk parameters
-./mvnw quarkus:dev -Dquarkus.args="backtest --start 2026-03-23 --end 2026-03-25 --sl 1.5 --targets 2.0,5.0,10.0 --budget 3-lots --use-be --verbose"
+./mvnw quarkus:dev -Dquarkus.args="backtest --start 2026-03-23 --end 2026-03-25 --sl 4.0 --targets 3.0 --budget 3-lots --use-be --verbose"
 ```
 
 ### 4. API Server (Default Mode)

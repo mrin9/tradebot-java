@@ -24,14 +24,16 @@ public class TripleConfirmationStrategy implements TradingStrategy {
 
   @Override
   public SignalType shouldEnter(Candle current, Map<String, Double> indicators) {
+    boolean isWarmingUp = isWarmingUp(indicators);
+    boolean isFirstLiveCandle = !isWarmingUp && wasWarmingUp;
+    wasWarmingUp = isWarmingUp;
+
     // Market Open Stability Guard
     LocalTime candleTime = DateUtils.instantToIst(current.getTimestamp()).toLocalTime();
     LocalTime startTime = LocalTime.parse(tradeConfig.getTradeStartTime());
     if (candleTime.isBefore(startTime)) {
       return SignalType.NEUTRAL;
     }
-
-    boolean isWarmingUp = isWarmingUp(indicators);
 
     Double spotFast = indicators.get("nifty-ema-5");
     Double spotSlow = indicators.get("nifty-ema-21");
@@ -49,9 +51,6 @@ public class TripleConfirmationStrategy implements TradingStrategy {
     if (anyNull(spotFast, spotSlow, ceFast, ceSlow, ceFPrev, ceSPrev, peFast, peSlow, peFPrev, peSPrev)) {
       return SignalType.NEUTRAL;
     }
-
-    boolean isFirstLiveCandle = !isWarmingUp && wasWarmingUp;
-    wasWarmingUp = isWarmingUp;
 
     // Check CALL Entry
     boolean crossoverCe = (ceFPrev <= ceSPrev) && (ceFast > ceSlow);

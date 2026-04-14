@@ -17,6 +17,7 @@ import org.tradebot.core.config.TradeConfig;
 import org.tradebot.events.MarketTickEvent;
 import org.tradebot.models.Candle;
 import org.tradebot.models.StrategyConfig;
+import org.tradebot.repository.MongoConnectionManager;
 import org.tradebot.repository.StrategyConfigRepository;
 import org.tradebot.services.CandleResamplingService;
 import org.tradebot.services.ContractDiscoveryService;
@@ -25,8 +26,13 @@ import org.tradebot.services.PositionManager;
 import org.tradebot.services.StrategyService;
 import org.tradebot.services.WarmupService;
 import org.tradebot.services.XtsMarketDataSocketClient;
+import org.tradebot.services.order.MockOrderManager;
+import org.tradebot.services.order.OrderManager;
+import org.tradebot.services.order.PaperTradingOrderManager;
+import org.tradebot.services.order.XtsOrderManager;
 import org.tradebot.utils.SessionUtils;
 import org.tradebot.utils.TradeFormatter;
+import org.tradebot.xts.XtsSessionManager;
 
 /**
  * Replaces the Python FundManager's structural wiring.
@@ -68,6 +74,12 @@ public class TradeFlowManager {
   @Inject
   CandleResamplingService resampler;
 
+  @Inject
+  XtsSessionManager xtsSessionManager;
+
+  @Inject
+  MongoConnectionManager mongoConnectionManager;
+
   @ConfigProperty(name = "tradebot.session.symbol", defaultValue = "NIFTY")
   String symbol;
 
@@ -82,6 +94,9 @@ public class TradeFlowManager {
     tradeConfig.setBacktestMode(mode);
     strategyService.setBacktestMode(mode);
     positionManager.setBacktestMode(mode);
+
+    // Initialize order manager based on mode
+    initializeOrderManager();
   }
 
   public void onStart(@Observes StartupEvent event) {
@@ -164,11 +179,49 @@ public class TradeFlowManager {
     strategyService.setSessionEnv(symbol, series, sessionDate);
     strategyService.setSpotInstrumentId(constants.getNiftyInstrumentId());
 
+    // 5. Initialize Order Manager (if not already done by setBacktestMode)
+    if (positionManager.getOrderManager() == null) {
+      initializeOrderManager();
+    }
+
     isSessionInitialized = true;
     LOG.info("Session Successfully Initialized and bound to StrategyEngine.");
   }
 
   public synchronized void resetSession() {
     this.isSessionInitialized = false;
+  }
+
+  /**
+   * Initializes the appropriate OrderManager based on current mode:
+   * - Backtest → PaperTradingOrderManager (instant fill at signal price)
+   * - Papertrade → MockOrderManager (MongoDB persistence, XTS API simulation)
+   * - Live → XtsOrderManager (real XTS Interactive API)
+   */
+  private void initializeOrderManager() {
+    OrderManager orderManager;
+
+    if (tradeConfig.isBacktestMode()) {
+      orderManager = new PaperTradingOrderManager();
+      LOG.info("📋 Using PaperTradingOrderManager (Backtest)");
+    } else if (tradeConfig.isPapertrade()) {
+      var collection = mongoConnectionManager.getDatabase().getCollection("mock_api");
+      orderManager = new MockOrderManager(
+        collection,
+        "MOCK",
+        "NSEFO",
+        tradeConfig.isMockSimulateMarginRejection(),
+        tradeConfig.getMockAvailableMargin(),
+        constants.getNiftyLotSize(),
+        null // fetchQuoteFn — could wire XTS quote API here later
+      );
+      LOG.info("📡 Using MockOrderManager (Papertrade Mode)");
+    } else {
+      var interactiveClient = xtsSessionManager.getInteractiveClient();
+      orderManager = new XtsOrderManager(interactiveClient, "NSEFO");
+      LOG.warn("⚠️ Using XtsOrderManager (REAL MONEY MODE)");
+    }
+
+    positionManager.setOrderManager(orderManager);
   }
 }

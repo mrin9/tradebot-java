@@ -155,6 +155,76 @@ public class XtsApi {
     }
   }
 
+  // --- Interactive API Methods ---
+
+  public JsonObject placeOrder(String exchangeSegment, int exchangeInstrumentId, String orderSide,
+    String orderType, int orderQuantity, double limitPrice, String orderUniqueIdentifier) {
+    try {
+      JsonObject body = new JsonObject()
+        .put("exchangeSegment", exchangeSegment)
+        .put("exchangeInstrumentId", exchangeInstrumentId)
+        .put("productType", "NRML")
+        .put("orderType", orderType)
+        .put("orderSide", orderSide)
+        .put("timeInForce", "DAY")
+        .put("disclosedQuantity", 0)
+        .put("orderQuantity", orderQuantity)
+        .put("limitPrice", limitPrice)
+        .put("stopPrice", 0)
+        .put("orderUniqueIdentifier", orderUniqueIdentifier);
+
+      HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/interactive/orders"))
+        .header("Content-Type", "application/json")
+        .header("authorization", token)
+        .POST(HttpRequest.BodyPublishers.ofString(body.encode()))
+        .build();
+
+      HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+      return parseSafe(response);
+    } catch (Exception e) {
+      LOG.error("XTS placeOrder Failed", e);
+      throw new XtsException("XTS placeOrder Failed: " + e.getMessage());
+    }
+  }
+
+  public JsonObject getOrderHistory(int appOrderId) {
+    try {
+      HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/interactive/orders?appOrderID=" + appOrderId))
+        .header("authorization", token)
+        .GET()
+        .build();
+
+      HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+      return parseSafe(response);
+    } catch (Exception e) {
+      LOG.error("XTS getOrderHistory Failed", e);
+      throw new XtsException("XTS getOrderHistory Failed: " + e.getMessage());
+    }
+  }
+
+  public JsonObject cancelOrder(int appOrderId, String orderUniqueIdentifier) {
+    try {
+      JsonObject body = new JsonObject()
+        .put("appOrderID", appOrderId)
+        .put("orderUniqueIdentifier", orderUniqueIdentifier);
+
+      HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(baseUrl + "/interactive/orders"))
+        .header("Content-Type", "application/json")
+        .header("authorization", token)
+        .method("DELETE", HttpRequest.BodyPublishers.ofString(body.encode()))
+        .build();
+
+      HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+      return parseSafe(response);
+    } catch (Exception e) {
+      LOG.error("XTS cancelOrder Failed", e);
+      throw new XtsException("XTS cancelOrder Failed: " + e.getMessage());
+    }
+  }
+
   private JsonObject parseSafe(HttpResponse<String> response) {
     String body = response.body();
     if (body == null || !body.trim().startsWith("{")) {

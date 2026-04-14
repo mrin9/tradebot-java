@@ -18,10 +18,10 @@ public class TradeConfig {
   @ConfigProperty(name = "tradebot.strategy.budget-mode", defaultValue = "INR")
   BudgetMode budgetMode = BudgetMode.INR;
 
-  @ConfigProperty(name = "tradebot.risk.sl-pct", defaultValue = "2.0")
+  @ConfigProperty(name = "tradebot.risk.sl-pct", defaultValue = "4.0")
   double slPct;
 
-  @ConfigProperty(name = "tradebot.risk.target-pct", defaultValue = "2.0,5.0,10.0")
+  @ConfigProperty(name = "tradebot.risk.target-pct", defaultValue = "3.0")
   List<Double> targetPct;
 
   @ConfigProperty(name = "tradebot.risk.pyramid-steps", defaultValue = "100")
@@ -45,7 +45,7 @@ public class TradeConfig {
   @ConfigProperty(name = "tradebot.strategy.budget", defaultValue = "200000.0")
   double budget;
 
-  @ConfigProperty(name = "tradebot.risk.tsl-pct", defaultValue = "0.0")
+  @ConfigProperty(name = "tradebot.risk.tsl-pct", defaultValue = "0.5")
   double tslPct;
 
   @ConfigProperty(name = "tradebot.risk.tsl-id", defaultValue = "trade-ema-5")
@@ -56,6 +56,24 @@ public class TradeConfig {
 
   @ConfigProperty(name = "tradebot.strategy.trade-start-time", defaultValue = "09:20:00")
   String tradeStartTime;
+
+  @ConfigProperty(name = "tradebot.strategy.trade-last-entry-time", defaultValue = "15:00:00")
+  String tradeLastEntryTime;
+
+  @ConfigProperty(name = "tradebot.strategy.trade-square-off-time", defaultValue = "15:15:00")
+  String tradeSquareOffTime;
+
+  @ConfigProperty(name = "tradebot.strategy.trade-expiry-jump-cutoff", defaultValue = "14:30:00")
+  String tradeExpiryJumpCutoff;
+
+  @ConfigProperty(name = "tradebot.strategy.papertrade", defaultValue = "true")
+  boolean papertrade;
+
+  @ConfigProperty(name = "tradebot.mock.simulate-margin-rejection", defaultValue = "false")
+  boolean mockSimulateMarginRejection;
+
+  @ConfigProperty(name = "tradebot.mock.available-margin", defaultValue = "500000.0")
+  double mockAvailableMargin;
 
   @ConfigProperty(name = "tradebot.strategy.verbose", defaultValue = "false")
   boolean verbose;

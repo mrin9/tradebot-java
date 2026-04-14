@@ -6,11 +6,14 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.jboss.logging.Logger;
 import org.tradebot.core.config.MarketConstants;
+import org.tradebot.core.config.TradeConfig;
 import org.tradebot.core.logging.StructuredLogger;
 import org.tradebot.models.Instrument;
 import org.tradebot.models.enums.InstrumentCategoryType;
@@ -27,6 +30,11 @@ public class ContractDiscoveryService {
 
   @Inject
   MarketConstants constants;
+
+  @Inject
+  TradeConfig tradeConfig;
+
+  private static final Logger LOG = Logger.getLogger(ContractDiscoveryService.class);
 
   // On startup, we can pre-warm the cache for today
   public void onStart(@Observes StartupEvent event) {
@@ -46,58 +54,89 @@ public class ContractDiscoveryService {
   }
 
   public Instrument resolveOptionContract(double strike, boolean isCe, String symbol, String series, LocalDate currentDate) {
-    return resolveOptionContractWithFallback(strike, isCe, symbol, series, currentDate, strike); // Default to no fallback logic if ATM not provided
+    return resolveOptionContractWithFallback(strike, isCe, symbol, series, currentDate, strike, null);
+  }
+
+  /**
+   * Overload with time awareness for expiry jump.
+   */
+  public Instrument resolveOptionContract(double strike, boolean isCe, String symbol, String series, LocalDate currentDate, LocalTime currentTime) {
+    return resolveOptionContractWithFallback(strike, isCe, symbol, series, currentDate, strike, currentTime);
   }
 
   public Instrument resolveOptionContractWithFallback(double targetStrike, boolean isCe, String symbol, String series, LocalDate currentDate, double atmStrike) {
+    return resolveOptionContractWithFallback(targetStrike, isCe, symbol, series, currentDate, atmStrike, null);
+  }
+
+  public Instrument resolveOptionContractWithFallback(double targetStrike, boolean isCe, String symbol, String series, LocalDate currentDate, double atmStrike, LocalTime currentTime) {
     InstrumentCategoryType targetCategory = isCe ? InstrumentCategoryType.CE : InstrumentCategoryType.PE;
 
     List<Instrument> cached = loadContractsList(symbol, series, currentDate);
 
     if (cached != null && !cached.isEmpty()) {
-      // 1. Try exact match
+      // 1. Gather all active expiries on or after today
+      List<LocalDate> expiries = cached.stream()
+        .filter(i -> i.getExpiryDate() != null && !i.getExpiryDate().isBefore(currentDate))
+        .map(Instrument::getExpiryDate)
+        .distinct()
+        .sorted()
+        .collect(Collectors.toList());
+
+      if (expiries.isEmpty()) {
+        return fallbackToDb(targetStrike, isCe, symbol, series, currentDate);
+      }
+
+      LocalDate targetExpiry = expiries.getFirst();
+
+      // 2. Expiry Jump Logic: If nearest expiry is TODAY and time >= cutoff, jump to next week
+      if (currentTime != null && targetExpiry.equals(currentDate)) {
+        LocalTime cutoff = LocalTime.parse(tradeConfig.getTradeExpiryJumpCutoff());
+        if (!currentTime.isBefore(cutoff)) {
+          if (expiries.size() > 1) {
+            LocalDate nextExpiry = expiries.get(1);
+            LOG.infof("⏭️ Expiry Jump Triggered! Time %s >= %s on expiry day. Switching from %s to %s",
+              currentTime, cutoff, targetExpiry, nextExpiry);
+            targetExpiry = nextExpiry;
+          } else {
+            LOG.warnf("⚠️ Expiry Jump Triggered but no next week contract found. Sticking with %s", targetExpiry);
+          }
+        }
+      }
+
+      // 3. Try exact match at targetExpiry
+      final LocalDate finalTargetExpiry = targetExpiry;
       Instrument exact = cached.stream()
         .filter(i -> i.getStrikePrice() != null && Math.abs(i.getStrikePrice() - targetStrike) < 0.1)
         .filter(i -> i.getCategoryType() == targetCategory)
-        .filter(i -> i.getExpiryDate() != null && !i.getExpiryDate().isBefore(currentDate))
-        .min(Comparator.comparing(Instrument::getExpiryDate))
+        .filter(i -> i.getExpiryDate() != null && i.getExpiryDate().equals(finalTargetExpiry))
+        .findFirst()
         .orElse(null);
 
       if (exact != null) {
         return exact;
       }
 
-      // 2. Fallback: Find nearest in the same direction
-      // Direction is determined by targetStrike vs atmStrike
+      // 4. Fallback: Find nearest strike in the same expiry and direction
       List<Instrument> candidates = cached.stream()
         .filter(i -> i.getCategoryType() == targetCategory)
-        .filter(i -> i.getExpiryDate() != null && !i.getExpiryDate().isBefore(currentDate))
-        .sorted(Comparator.comparing(Instrument::getExpiryDate).thenComparing(Instrument::getStrikePrice))
+        .filter(i -> i.getExpiryDate() != null && i.getExpiryDate().equals(finalTargetExpiry))
+        .sorted(Comparator.comparing(Instrument::getStrikePrice))
         .collect(Collectors.toList());
 
       if (candidates.isEmpty()) {
         return fallbackToDb(targetStrike, isCe, symbol, series, currentDate);
       }
 
-      // Filter by the earliest expiry date among candidates
-      LocalDate earliestExpiry = candidates.get(0).getExpiryDate();
-      List<Instrument> currentExpiryCandidates = candidates.stream()
-        .filter(i -> i.getExpiryDate().equals(earliestExpiry))
-        .collect(Collectors.toList());
-
       if (targetStrike > atmStrike) {
-        // Looking for higher strike (Furthest OTM for CE, Furthest ITM for PE)
-        return currentExpiryCandidates.stream()
+        return candidates.stream()
           .max(Comparator.comparing(Instrument::getStrikePrice))
           .orElse(null);
       } else if (targetStrike < atmStrike) {
-        // Looking for lower strike (Furthest ITM for CE, Furthest OTM for PE)
-        return currentExpiryCandidates.stream()
+        return candidates.stream()
           .min(Comparator.comparing(Instrument::getStrikePrice))
           .orElse(null);
       } else {
-        // ATM not found, find closest
-        return currentExpiryCandidates.stream()
+        return candidates.stream()
           .min(Comparator.comparing(i -> Math.abs(i.getStrikePrice() - targetStrike)))
           .orElse(null);
       }

@@ -6,6 +6,8 @@ import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -129,8 +131,11 @@ public class StrategyService {
       }
     }
 
-    Instrument ceInst = discoveryService.resolveOptionContractWithFallback(ceStrike, true, symbol, series, sessionDate, atmStrike);
-    Instrument peInst = discoveryService.resolveOptionContractWithFallback(peStrike, false, symbol, series, sessionDate, atmStrike);
+    // Extract current time for expiry jump awareness
+    LocalTime currentTime = timestamp.atZone(ZoneId.of(constants.getTimezone())).toLocalTime();
+
+    Instrument ceInst = discoveryService.resolveOptionContractWithFallback(ceStrike, true, symbol, series, sessionDate, atmStrike, currentTime);
+    Instrument peInst = discoveryService.resolveOptionContractWithFallback(peStrike, false, symbol, series, sessionDate, atmStrike, currentTime);
     
     Map<String, Object> unifiedMap = buildMappedIndicators(ceInst, peInst);
     return new SessionSnapshot(price, atmStrike, ceInst, peInst, unifiedMap);
